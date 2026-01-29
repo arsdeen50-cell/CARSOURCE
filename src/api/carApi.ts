@@ -1,4 +1,4 @@
-const API_BASE = import.meta.env.VITE_API_BASE_URL || "https://api.carsource.in";
+const API_BASE = import.meta.env.VITE_API_BASE_URL || "https://carsource-backend.onrender.com";
 const BASE = `${API_BASE}/api/cars`;
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {

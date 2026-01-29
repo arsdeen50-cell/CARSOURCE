@@ -5,6 +5,7 @@ import {
   SlidersHorizontal,
   Database,
   Cpu,
+  CircleDollarSign,
 } from "lucide-react";
 
 import { Layout } from "@/components/layout/Layout";
@@ -15,64 +16,63 @@ import { fetchCars } from "@/api/carApi";
 
 type BackendCar = {
   _id: string;
-
   title?: string;
   brand?: string;
   model?: string;
   year?: string;
   variant?: string;
-
   price?: string;
   exShowroomPrice?: string;
   onRoadPrice?: string;
-
   transmission?: string;
   fuelType?: string;
   mileage?: string;
   engine?: string;
   power?: string;
-
   images?: string[];
   image?: string;
-
-  // optional if you add later
   bodyType?: string;
-
   [key: string]: any;
 };
 
 type PriceRange = { label: string; min: number; max: number };
 
-const BASE_URL = "https://api.carsource.in";
+const BASE_URL = "https://carsource-backend.onrender.com";
+
+/* ---------------- HELPERS ---------------- */
 
 const getImageUrl = (imagePath?: string) => {
   if (!imagePath) return "/placeholder-car.png";
   if (imagePath.startsWith("http")) return imagePath;
-
   const cleanPath = imagePath.replace(/\\/g, "/").replace(/^\//, "");
   if (cleanPath.startsWith("uploads/")) return `${BASE_URL}/${cleanPath}`;
   return `${BASE_URL}/uploads/${cleanPath}`;
 };
 
-// Try to extract a number from strings like:
-// "8,89,00,000" -> 88900000
-// "8.89 Cr" -> 88900000
-// "₹10.2 Cr" -> 102000000
 const toPriceNumber = (v?: string): number => {
   if (!v) return 0;
-  const s = String(v).trim();
+  const s = String(v).toLowerCase().trim();
 
-  // Handle "Cr"
-  const crMatch = s.match(/([\d.]+)\s*cr/i);
+  // Remove commas for easier parsing
+  const cleanStr = s.replace(/,/g, "");
+
+  // Handle "Cr" (Crore)
+  const crMatch = cleanStr.match(/([\d.]+)\s*cr/);
   if (crMatch) {
-    const n = Number(crMatch[1]);
-    return Number.isFinite(n) ? Math.round(n * 10000000) : 0;
+    const n = parseFloat(crMatch[1]);
+    return isNaN(n) ? 0 : Math.round(n * 10000000);
   }
 
-  // Remove currency symbols and commas
-  const cleaned = s.replace(/[^\d.]/g, "");
-  const num = Number(cleaned);
-  return Number.isFinite(num) ? Math.round(num) : 0;
+  // Handle "L" (Lakh)
+  const lMatch = cleanStr.match(/([\d.]+)\s*l/);
+  if (lMatch) {
+    const n = parseFloat(lMatch[1]);
+    return isNaN(n) ? 0 : Math.round(n * 100000);
+  }
+
+  // Pure numeric cleanup
+  const num = parseFloat(cleanStr.replace(/[^\d.]/g, ""));
+  return isNaN(num) ? 0 : Math.round(num);
 };
 
 const formatName = (c: BackendCar) => {
@@ -84,7 +84,6 @@ const formatName = (c: BackendCar) => {
 const formatPriceLabel = (c: BackendCar) => {
   const raw = c.exShowroomPrice || c.price || c.onRoadPrice;
   if (!raw) return undefined;
-
   const v = String(raw).trim();
   if (v.includes("₹") || /cr/i.test(v)) return v;
   return `₹${v}`;
@@ -92,23 +91,32 @@ const formatPriceLabel = (c: BackendCar) => {
 
 const toUICar = (c: BackendCar): UICar => {
   const cover = c.images?.[0] || c.image;
-
   return {
     id: c._id,
     name: formatName(c),
     image: getImageUrl(cover),
-
     priceLabel: formatPriceLabel(c),
-
     year: c.year,
     fuelType: c.fuelType,
     transmission: c.transmission,
-
     mileage: c.mileage,
     engine: c.engine,
     power: c.power,
   };
 };
+
+/* ---------------- PRICE CONFIG ---------------- */
+
+const FIXED_PRICE_RANGES: PriceRange[] = [
+  { label: "All Prices", min: 0, max: 2000000000 },
+  { label: "Under 50 Lakh", min: 0, max: 5000000 },
+  { label: "50 Lakh - 1 Crore", min: 5000001, max: 10000000 },
+  { label: "1 Crore - 3 Crore", min: 10000001, max: 30000000 },
+  { label: "3 Crore - 7 Crore", min: 30000001, max: 70000000 },
+  { label: "Above 7 Crore", min: 70000001, max: 2000000000 },
+];
+
+/* ---------------- MAIN COMPONENT ---------------- */
 
 export default function Collection() {
   const [cars, setCars] = useState<BackendCar[]>([]);
@@ -117,14 +125,9 @@ export default function Collection() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedBrand, setSelectedBrand] = useState("All Brands");
   const [selectedBodyType, setSelectedBodyType] = useState("All Types");
-  const [selectedPriceRange, setSelectedPriceRange] = useState<PriceRange>({
-    label: "All Prices",
-    min: 0,
-    max: Number.MAX_SAFE_INTEGER,
-  });
+  const [selectedPriceRange, setSelectedPriceRange] = useState<PriceRange>(FIXED_PRICE_RANGES[0]);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
 
-  // ✅ Load cars from backend
   useEffect(() => {
     const load = async () => {
       try {
@@ -141,7 +144,6 @@ export default function Collection() {
     load();
   }, []);
 
-  // ✅ Brands from backend
   const brands = useMemo(() => {
     const set = new Set<string>();
     cars.forEach((c) => {
@@ -150,7 +152,6 @@ export default function Collection() {
     return ["All Brands", ...Array.from(set).sort((a, b) => a.localeCompare(b))];
   }, [cars]);
 
-  // ✅ BodyTypes from backend (if you don’t have bodyType in DB, it’ll just be “All Types”)
   const bodyTypes = useMemo(() => {
     const set = new Set<string>();
     cars.forEach((c) => {
@@ -158,40 +159,6 @@ export default function Collection() {
     });
     return ["All Types", ...Array.from(set).sort((a, b) => a.localeCompare(b))];
   }, [cars]);
-
-  // ✅ PriceRanges generated from backend prices
-  const priceRanges = useMemo<PriceRange[]>(() => {
-    const prices = cars
-      .map((c) => toPriceNumber(c.exShowroomPrice || c.price || c.onRoadPrice))
-      .filter((n) => n > 0)
-      .sort((a, b) => a - b);
-
-    if (prices.length === 0) {
-      return [{ label: "All Prices", min: 0, max: Number.MAX_SAFE_INTEGER }];
-    }
-
-    const min = prices[0];
-    const max = prices[prices.length - 1];
-
-    // Make 4 buckets + all
-    const step = Math.max(1, Math.round((max - min) / 4));
-
-    const buckets: PriceRange[] = [
-      { label: "All Prices", min: 0, max: Number.MAX_SAFE_INTEGER },
-      { label: "Budget", min: min, max: min + step },
-      { label: "Mid", min: min + step + 1, max: min + step * 2 },
-      { label: "Premium", min: min + step * 2 + 1, max: min + step * 3 },
-      { label: "Ultra", min: min + step * 3 + 1, max: max },
-    ];
-
-    return buckets;
-  }, [cars]);
-
-  // Keep selectedPriceRange valid if data changes
-  useEffect(() => {
-    const stillExists = priceRanges.some((r) => r.label === selectedPriceRange.label);
-    if (!stillExists) setSelectedPriceRange(priceRanges[0]);
-  }, [priceRanges, selectedPriceRange.label]);
 
   const filteredCars = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -202,24 +169,16 @@ export default function Collection() {
         const brand = (car.brand || "").toLowerCase();
         const model = (car.model || "").toLowerCase();
         const variant = (car.variant || "").toLowerCase();
-        const engine = (car.engine || "").toLowerCase();
-        const fuel = (car.fuelType || "").toLowerCase();
-        const trans = (car.transmission || "").toLowerCase();
 
         const matchesSearch =
           q.length === 0 ||
           name.includes(q) ||
           brand.includes(q) ||
           model.includes(q) ||
-          variant.includes(q) ||
-          engine.includes(q) ||
-          fuel.includes(q) ||
-          trans.includes(q);
+          variant.includes(q);
 
         const matchesBrand = selectedBrand === "All Brands" || car.brand === selectedBrand;
-
-        const matchesBodyType =
-          selectedBodyType === "All Types" || car.bodyType === selectedBodyType;
+        const matchesBodyType = selectedBodyType === "All Types" || car.bodyType === selectedBodyType;
 
         const priceNum = toPriceNumber(car.exShowroomPrice || car.price || car.onRoadPrice);
         const matchesPrice =
@@ -233,7 +192,8 @@ export default function Collection() {
   return (
     <Layout>
       <main className="min-h-screen bg-white transition-colors duration-500">
-        {/* 1. BLACK HEADER SECTION */}
+        
+        {/* 1. HEADER */}
         <header className="relative pt-32 pb-20 overflow-hidden min-h-[500px] flex items-center">
           <div className="absolute inset-0 z-0">
             <div
@@ -280,32 +240,31 @@ export default function Collection() {
           </div>
         </header>
 
-        {/* 2. WHITE BODY SECTION */}
+        {/* 2. BODY & FILTERS */}
         <div className="bg-white">
-          {/* COMMAND BAR */}
-          <section className="container-luxury -mt-8 relative z-30">
-            <div className="flex flex-col md:flex-row gap-4 shadow-2xl">
-              <div className="relative flex-grow group">
+          <section className="container-luxury -mt-10 relative z-30 px-6">
+            <div className="flex flex-col md:flex-row gap-0 shadow-2xl border border-zinc-100">
+              {/* Search input */}
+              <div className="relative flex-grow group bg-white">
                 <Search className="absolute left-6 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 group-focus-within:text-[#E33E33] transition-colors" />
                 <input
                   type="text"
-                  placeholder="SEARCH BY MODEL, BRAND OR SPEC..."
+                  placeholder="SEARCH MODEL OR BRAND..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-white border border-zinc-200 py-7 pl-16 pr-8 text-xs font-black uppercase tracking-widest text-zinc-900 placeholder:text-zinc-300 focus:outline-none focus:border-[#E33E33] transition-all"
+                  className="w-full bg-transparent py-8 pl-16 pr-8 text-xs font-black uppercase tracking-widest text-zinc-900 placeholder:text-zinc-300 focus:outline-none"
                 />
               </div>
 
+              {/* Filter Toggle */}
               <button
                 onClick={() => setIsFilterOpen(!isFilterOpen)}
-                className={`px-10 py-7 flex items-center gap-4 text-xs font-black uppercase tracking-widest transition-all ${
-                  isFilterOpen
-                    ? "bg-[#E33E33] text-white"
-                    : "bg-zinc-900 text-white hover:bg-zinc-800"
+                className={`px-10 py-8 flex items-center justify-center gap-4 text-xs font-black uppercase tracking-widest transition-all ${
+                  isFilterOpen ? "bg-[#E33E33] text-white" : "bg-zinc-900 text-white hover:bg-black"
                 }`}
               >
                 <SlidersHorizontal className="w-4 h-4" />
-                {isFilterOpen ? "Close Filters" : "Filter System"}
+                {isFilterOpen ? "Confirm Selection" : "Filter System"}
               </button>
             </div>
 
@@ -316,15 +275,16 @@ export default function Collection() {
                   initial={{ height: 0, opacity: 0 }}
                   animate={{ height: "auto", opacity: 1 }}
                   exit={{ height: 0, opacity: 0 }}
-                  className="overflow-hidden border-x border-b border-zinc-200 bg-white shadow-xl"
+                  className="overflow-hidden border-x border-b border-zinc-100 bg-white shadow-2xl"
                 >
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-12 p-12">
-                    {/* Brands */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-10 p-8 md:p-12">
+                    
+                    {/* Brand Section */}
                     <div className="space-y-6">
                       <label className="text-[10px] font-black text-[#E33E33] uppercase tracking-widest flex items-center gap-2">
-                        <Database className="w-3 h-3" /> Brand Lineage
+                        <Database className="w-3 h-3" /> Brand Archive
                       </label>
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="grid grid-cols-2 gap-2 max-h-[250px] overflow-y-auto pr-2 scrollbar-thin">
                         {brands.map((brand) => (
                           <button
                             key={brand}
@@ -341,10 +301,10 @@ export default function Collection() {
                       </div>
                     </div>
 
-                    {/* Body Types */}
+                    {/* Configuration Section */}
                     <div className="space-y-6">
                       <label className="text-[10px] font-black text-[#E33E33] uppercase tracking-widest flex items-center gap-2">
-                        <Cpu className="w-3 h-3" /> Configuration
+                        <Cpu className="w-3 h-3" /> Body Variant
                       </label>
                       <div className="space-y-2">
                         {bodyTypes.map((type) => (
@@ -363,42 +323,44 @@ export default function Collection() {
                       </div>
                     </div>
 
-                    {/* Price */}
+                    {/* Curated Price Section */}
                     <div className="space-y-6">
                       <label className="text-[10px] font-black text-[#E33E33] uppercase tracking-widest flex items-center gap-2">
-                        Value Bracket
+                        <CircleDollarSign className="w-3 h-3" /> Price Bracket
                       </label>
                       <div className="space-y-2">
-                        {priceRanges.slice(0, 5).map((range) => (
+                        {FIXED_PRICE_RANGES.map((range) => (
                           <button
                             key={range.label}
                             onClick={() => setSelectedPriceRange(range)}
                             className={`w-full text-left flex justify-between px-4 py-3 text-[10px] font-bold uppercase border transition-all ${
                               selectedPriceRange.label === range.label
-                                ? "border-[#E33E33] text-zinc-900 bg-zinc-50"
+                                ? "border-[#E33E33] text-[#E33E33] bg-zinc-50"
                                 : "border-zinc-100 text-zinc-400 hover:border-zinc-300"
                             }`}
                           >
                             {range.label}
                             {selectedPriceRange.label === range.label && (
-                              <div className="w-2 h-2 rounded-full bg-[#E33E33]" />
+                              <div className="w-1.5 h-1.5 rounded-full bg-[#E33E33] animate-pulse" />
                             )}
                           </button>
                         ))}
                       </div>
                     </div>
+
                   </div>
                 </motion.div>
               )}
             </AnimatePresence>
           </section>
 
-          {/* GRID SYSTEM */}
-          <section className="container-luxury pt-16 pb-24">
+          {/* GRID */}
+          <section className="container-luxury pt-16 pb-24 px-6">
             {loading ? (
-              <div className="py-40 text-center border border-dashed border-zinc-200 bg-zinc-50">
+              <div className="py-40 text-center border border-dashed border-zinc-200">
+                <div className="w-10 h-10 border-2 border-zinc-900 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
                 <p className="text-zinc-400 font-mono text-xs uppercase tracking-[0.3em]">
-                  Loading catalog...
+                  Initializing Assets...
                 </p>
               </div>
             ) : filteredCars.length > 0 ? (
@@ -410,27 +372,27 @@ export default function Collection() {
                 ))}
               </div>
             ) : (
-              <div className="py-40 text-center border border-dashed border-zinc-200 bg-zinc-50">
+              <div className="py-40 text-center border border-dashed border-zinc-200 bg-zinc-50 rounded-[2rem]">
                 <p className="text-zinc-400 font-mono text-xs uppercase tracking-[0.3em] mb-8">
-                  Error: No asset matches found in current parameters
+                  Zero assets found matching criteria
                 </p>
                 <Button
                   onClick={() => {
                     setSelectedBrand("All Brands");
                     setSelectedBodyType("All Types");
                     setSearchQuery("");
-                    setSelectedPriceRange(priceRanges[0]);
+                    setSelectedPriceRange(FIXED_PRICE_RANGES[0]);
                   }}
-                  className="bg-zinc-900 text-white hover:bg-[#E33E33] transition-colors uppercase font-black text-[10px] tracking-widest px-12 py-7"
+                  className="bg-zinc-900 text-white hover:bg-[#E33E33] transition-colors uppercase font-black text-[10px] tracking-widest px-12 py-7 h-auto rounded-full"
                 >
-                  Reset System
+                  Reset All Systems
                 </Button>
               </div>
             )}
           </section>
 
-          {/* FOOTER DATA BAR */}
-          <div className="container-luxury border-t border-zinc-100 py-12">
+          {/* DATA BAR */}
+          <div className="container-luxury border-t border-zinc-100 py-12 px-6">
             <div className="flex flex-wrap justify-between items-center gap-6 text-[9px] font-mono font-bold text-zinc-300 uppercase tracking-widest">
               <div className="flex items-center gap-4">
                 <span>Last_Sync: {new Date().toLocaleDateString()}</span>

@@ -85,7 +85,7 @@ type BackendCar = {
   [key: string]: any;
 };
 
-const BASE_URL = "https://api.carsource.in";
+const BASE_URL = "https://carsource-backend.onrender.com";
 
 const getImageUrl = (imagePath?: string) => {
   if (!imagePath) return "/placeholder-car.png";
@@ -476,7 +476,7 @@ export default function CarDetails() {
         </header>
 
         {/* STICKY NAV */}
-        <div className="border-b border-zinc-100 bg-white/90 backdrop-blur-md sticky top-20 z-40 shadow-sm">
+        {/* <div className="border-b border-zinc-100 bg-white/90 backdrop-blur-md sticky top-20 z-40 shadow-sm">
           <div className="container-luxury py-4 flex justify-between items-center">
             <Link
               to="/collection"
@@ -497,7 +497,7 @@ export default function CarDetails() {
               <Download className="w-4 h-4 text-zinc-400 cursor-pointer hover:text-orange-600" />
             </div>
           </div>
-        </div>
+        </div> */}
 
         {/* MAIN CONTENT */}
         <div className="container-luxury py-16">

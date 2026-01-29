@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const BASE =
-  import.meta.env.VITE_API_BASE_URL || "https://api.carsource.in";
+  import.meta.env.VITE_API_BASE_URL || "https://carsource-backend.onrender.com";
 
 export const submitContact = async (data: {
   name: string;

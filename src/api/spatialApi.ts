@@ -3,7 +3,7 @@ import axios from "axios";
 /* ---------------- CONFIG ---------------- */
 
 const BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || "https://api.carsource.in";
+  import.meta.env.VITE_API_BASE_URL || "https://carsource-backend.onrender.com";
 
 const API_URL = `${BASE_URL}/api/spatial`;
 

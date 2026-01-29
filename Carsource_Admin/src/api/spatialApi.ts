@@ -1,4 +1,4 @@
-const API_URL = "https://api.carsource.in/api/spatial";
+const API_URL = "https://carsource-backend.onrender.com/api/spatial";
 
 export const fetchSpatial = async () => {
   const res = await fetch(API_URL);

@@ -1,4 +1,4 @@
-const API_URL = "https://api.carsource.in/api/services";
+const API_URL = "https://carsource-backend.onrender.com/api/services";
 
 export const fetchServices = async () => {
   const res = await fetch(API_URL);

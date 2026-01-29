@@ -31,7 +31,7 @@ const Login = () => {
           title: "Login Successful",
           description: "Welcome to CarSource Admin Panel",
         });
-        navigate("/");
+        navigate("/dashboard");
       } else {
         toast({
           title: "Login Failed",

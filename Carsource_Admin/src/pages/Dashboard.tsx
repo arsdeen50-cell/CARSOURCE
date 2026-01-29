@@ -4,11 +4,11 @@ import { DataTable } from "@/components/admin/DataTable";
 import { Car, TrendingUp, Users, Eye, Wrench, FileCheck } from "lucide-react";
 
 const recentCars = [
-  { id: 1, name: "Porsche 911 GT3", brand: "Porsche", price: "$180,000", status: "Published" },
-  { id: 2, name: "Lamborghini Huracán", brand: "Lamborghini", price: "$261,000", status: "Draft" },
-  { id: 3, name: "Ferrari SF90", brand: "Ferrari", price: "$507,000", status: "Published" },
-  { id: 4, name: "McLaren 720S", brand: "McLaren", price: "$299,000", status: "Review" },
-  { id: 5, name: "Bentley Continental", brand: "Bentley", price: "$235,000", status: "Published" },
+  { id: 1, name: "Porsche 911 GT3", brand: "Porsche", price: "₹2.80 Cr", status: "Published" },
+  { id: 2, name: "Lamborghini Huracán", brand: "Lamborghini", price: "₹3.61 Cr", status: "Draft" },
+  { id: 3, name: "Ferrari SF90", brand: "Ferrari", price: "₹7.50 Cr", status: "Published" },
+  { id: 4, name: "McLaren 720S", brand: "McLaren", price: "₹4.65 Cr", status: "Review" },
+  { id: 5, name: "Bentley Continental", brand: "Bentley", price: "₹3.45 Cr", status: "Published" },
 ];
 
 const columns = [

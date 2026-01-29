@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const BASE_URL = "https://api.carsource.in/api/auth";
+const BASE_URL = "https://carsource-backend.onrender.com/api/auth";
 
 export const getAllCustomers = async () => {
   const res = await axios.get(`${BASE_URL}/customers`);

@@ -27,8 +27,8 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="/" element={<Dashboard />} />
+          <Route path="/" element={<Login />} />
+          <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/luxury-cars" element={<LuxuryCars />} />
           <Route path="/trending" element={<TrendingCars />} />
           <Route path="/technical" element={<TechnicalMastery />} />

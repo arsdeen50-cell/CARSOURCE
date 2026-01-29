@@ -22,7 +22,7 @@ interface Car {
 }
 
 // Ideally: use env var. Keep fallback for now.
-const BASE_URL = "https://api.carsource.in";
+const BASE_URL = "https://carsource-backend.onrender.com";
 
 /* ---------------- FORM FIELDS ---------------- */
 

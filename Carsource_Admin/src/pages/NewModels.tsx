@@ -25,7 +25,7 @@ interface NewModel {
 
 /* ---------------- CONFIG ---------------- */
 
-const BASE_URL = "https://api.carsource.in";
+const BASE_URL = "https://carsource-backend.onrender.com";
 
 const buildImageUrl = (path?: string) => {
   if (!path) return "";

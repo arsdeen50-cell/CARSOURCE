@@ -10,7 +10,7 @@ import { Plus, Edit, Trash2, Loader2, X, Image as ImageIcon } from "lucide-react
 // Assuming these are your API helpers
 import { fetchTechnical, addTechnical, updateTechnical, removeTechnical } from "@/api/technicalApi";
 
-const BASE_URL = "https://api.carsource.in";
+const BASE_URL = "https://carsource-backend.onrender.com";
 
 const buildImageUrl = (path?: string) => {
   if (!path) return "";

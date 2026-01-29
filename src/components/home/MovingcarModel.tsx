@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 
-const API_URL = "https://api.carsource.in/api/new-models";
-const BASE_URL = "https://api.carsource.in";
+const API_URL = "https://carsource-backend.onrender.com/api/new-models";
+const BASE_URL = "https://carsource-backend.onrender.com";
 
 interface CarModel {
   _id: string;
